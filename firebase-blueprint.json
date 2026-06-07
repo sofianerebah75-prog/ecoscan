@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Saves user-specific access tiers and profile flags",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["free", "pro", "enterprise"]
+        },
+        "unlockedReports": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "tier", "unlockedReports"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Architect's eco-design workspace details and components",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "surfaceArea": {
+          "type": "number"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["individuel", "collectif", "bureaux", "enseignement"]
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["H1a", "H1b", "H1c", "H2a", "H2b", "H2c", "H3"]
+        },
+        "target": {
+          "type": "string",
+          "enum": ["seuil_2022", "seuil_2025", "seuil_2028", "seuil_2031", "passif"]
+        },
+        "materials": {
+          "type": "array"
+        },
+        "energy": {
+          "type": "object"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "location", "surfaceArea", "type", "zone", "target", "materials", "energy", "ownerId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and premium features configuration"
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Client calculated projects with materials and parameters"
+    }
+  }
+}

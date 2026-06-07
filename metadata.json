@@ -1,0 +1,6 @@
+{
+  "name": "ECOSCAN RE2020",
+  "description": "Calculateur d'empreinte carbone (RE2020), choix de matériaux bio-sourcés et diagnostic d'éco-conception assisté par IA pour architectes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

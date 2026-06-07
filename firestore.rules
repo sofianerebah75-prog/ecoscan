@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitive validations
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    // --- Entity Specific Validators ---
+
+    // Strict validation for the User Profile
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'tier', 'unlockedReports', 'updatedAt'])
+        && data.keys().size() == 4
+        && data.email is string
+        && data.email.size() <= 256
+        && data.tier is string
+        && (data.tier == 'free' || data.tier == 'pro' || data.tier == 'enterprise')
+        && data.unlockedReports is list
+        && data.unlockedReports.size() <= 500
+        && data.updatedAt == request.time;
+    }
+
+    // Strict validation for the computed Project Fiche
+    function isValidProject(data) {
+      return data.keys().hasAll(['name', 'location', 'surfaceArea', 'type', 'zone', 'target', 'materials', 'energy', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().size() == 11
+        && data.name is string && data.name.size() <= 100
+        && data.location is string && data.location.size() <= 200
+        && (data.surfaceArea is int || data.surfaceArea is float) && data.surfaceArea > 0 && data.surfaceArea <= 1000000
+        && data.type is string && (data.type == 'individuel' || data.type == 'collectif' || data.type == 'bureaux' || data.type == 'enseignement')
+        && data.zone is string && (data.zone == 'H1a' || data.zone == 'H1b' || data.zone == 'H1c' || data.zone == 'H2a' || data.zone == 'H2b' || data.zone == 'H2c' || data.zone == 'H3')
+        && data.target is string && (data.target == 'seuil_2022' || data.target == 'seuil_2025' || data.target == 'seuil_2028' || data.target == 'seuil_2031' || data.target == 'passif')
+        && data.materials is list && data.materials.size() <= 150
+        && data.energy is map
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Secure user collections 
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['tier', 'unlockedReports', 'updatedAt'])
+      );
+      allow delete: if false;
+    }
+
+    // Secure project collections with automatic owner enforcers
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isSignedIn() && isValidId(projectId) && isValidProject(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(projectId) && isOwner(existing().ownerId) && isValidProject(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'location', 'surfaceArea', 'type', 'zone', 'target', 'materials', 'energy', 'updatedAt'])
+      );
+      allow delete: if isSignedIn() && isValidId(projectId) && isOwner(existing().ownerId);
+    }
+  }
+}
